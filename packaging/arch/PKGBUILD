@@ -1,0 +1,34 @@
+# Maintainer: NeXoS_20
+pkgname=home-assistant-desktop-bin
+_pkgname=home-assistant-desktop
+pkgver=1.0.37
+pkgrel=1
+pkgdesc="A premium desktop client for Home Assistant"
+arch=('x86_64' 'aarch64')
+url="https://github.com/nexos20lv/Home-Assistant-Desktop"
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'libsecret' 'libxss' 'libxtst' 'xdg-utils')
+provides=("$_pkgname")
+conflicts=("$_pkgname")
+options=('!strip')
+_base="$url/releases/download/v$pkgver"
+source_x86_64=("$_pkgname-$pkgver-x64.zip::$_base/Home.Assistant.Desktop-linux-x64-$pkgver.zip")
+source_aarch64=("$_pkgname-$pkgver-arm64.zip::$_base/Home.Assistant.Desktop-linux-arm64-$pkgver.zip")
+sha256sums_x86_64=('SKIP')
+sha256sums_aarch64=('SKIP')
+
+package() {
+  install -d "$pkgdir/opt/$_pkgname" "$pkgdir/usr/bin"
+  cp -r "$srcdir"/*/. "$pkgdir/opt/$_pkgname/" 2>/dev/null || cp -r "$srcdir"/. "$pkgdir/opt/$_pkgname/"
+  chmod 4755 "$pkgdir/opt/$_pkgname/chrome-sandbox" 2>/dev/null || true
+  ln -s "/opt/$_pkgname/$_pkgname" "$pkgdir/usr/bin/$_pkgname"
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/$_pkgname.desktop" <<DESKTOP
+[Desktop Entry]
+Name=Home Assistant Desktop
+Exec=$_pkgname %U
+Icon=$_pkgname
+Type=Application
+Categories=Utility;
+DESKTOP
+}
