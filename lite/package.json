@@ -1,0 +1,80 @@
+{
+  "name": "home-assistant-lite",
+  "productName": "Home Assistant Lite",
+  "version": "1.0.0",
+  "description": "Minimal Home Assistant dashboard wrapper",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-forge package",
+    "make": "electron-forge make"
+  },
+  "license": "MIT",
+  "config": {
+    "forge": {
+      "packagerConfig": {
+        "icon": "./logo",
+        "executableName": "home-assistant-lite",
+        "asar": true,
+        "ignore": [
+          "^/scripts",
+          "^/packaging",
+          "^/out",
+          "^/out-docker",
+          "^/README\\.md$"
+        ]
+      },
+      "makers": [
+        {
+          "name": "@electron-forge/maker-dmg",
+          "config": {
+            "icon": "./logo.png",
+            "format": "ULFO"
+          }
+        },
+        {
+          "name": "@electron-forge/maker-deb",
+          "config": {
+            "options": {
+              "icon": "./logo.png",
+              "name": "home-assistant-lite",
+              "productName": "Home Assistant Lite",
+              "genericName": "Home Assistant",
+              "categories": [
+                "Utility"
+              ]
+            }
+          }
+        },
+        {
+          "name": "@electron-forge/maker-rpm",
+          "config": {
+            "options": {
+              "icon": "./logo.png",
+              "name": "home-assistant-lite",
+              "productName": "Home Assistant Lite",
+              "categories": [
+                "Utility"
+              ]
+            }
+          }
+        },
+        {
+          "name": "@electron-forge/maker-zip",
+          "platforms": [
+            "linux",
+            "darwin"
+          ]
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^7.6.1",
+    "@electron-forge/maker-deb": "^7.6.1",
+    "@electron-forge/maker-dmg": "^7.11.1",
+    "@electron-forge/maker-rpm": "^7.6.1",
+    "@electron-forge/maker-zip": "^7.6.1",
+    "electron": "^40.4.1"
+  }
+}

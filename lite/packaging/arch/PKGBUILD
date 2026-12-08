@@ -1,0 +1,41 @@
+# Maintainer: NeXoS_20
+pkgname=home-assistant-lite-bin
+_pkgname=home-assistant-lite
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Minimal Home Assistant dashboard wrapper"
+arch=('x86_64' 'aarch64')
+url="https://github.com/nexos20lv/Home-Assistant-Desktop"
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'libxss' 'libxtst' 'xdg-utils')
+provides=("$_pkgname")
+conflicts=("$_pkgname")
+options=('!strip')
+# Point _base at wherever you host the Linux zips (e.g. a GitHub release of the lite app).
+_base="$url/releases/download/lite-v$pkgver"
+source=("$_pkgname-$pkgver.png::$url/raw/main/lite/logo.png")
+sha256sums=('SKIP')
+source_x86_64=("$_pkgname-$pkgver-x64.zip::$_base/Home.Assistant.Lite-linux-x64-$pkgver.zip")
+source_aarch64=("$_pkgname-$pkgver-arm64.zip::$_base/Home.Assistant.Lite-linux-arm64-$pkgver.zip")
+sha256sums_x86_64=('SKIP')
+sha256sums_aarch64=('SKIP')
+
+package() {
+  install -d "$pkgdir/opt/$_pkgname" "$pkgdir/usr/bin"
+  cp -r "$srcdir"/*/. "$pkgdir/opt/$_pkgname/"
+  chmod 4755 "$pkgdir/opt/$_pkgname/chrome-sandbox" 2>/dev/null || true
+  ln -s "/opt/$_pkgname/$_pkgname" "$pkgdir/usr/bin/$_pkgname"
+
+  install -Dm644 "$srcdir/$_pkgname-$pkgver.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/$_pkgname.png"
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/$_pkgname.desktop" <<DESKTOP
+[Desktop Entry]
+Name=Home Assistant Lite
+Comment=Minimal Home Assistant dashboard
+Exec=$_pkgname %U
+Icon=$_pkgname
+Type=Application
+Categories=Utility;
+StartupWMClass=Home Assistant Lite
+DESKTOP
+}

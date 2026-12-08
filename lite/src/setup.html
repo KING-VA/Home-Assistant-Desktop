@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>Home Assistant</title>
+<style>
+  body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font:15px system-ui,sans-serif;background:#111;color:#eee}
+  form{display:flex;gap:8px;width:min(480px,90vw)}
+  input{flex:1;padding:10px;border-radius:6px;border:1px solid #444;background:#1c1c1c;color:inherit}
+  button{padding:10px 16px;border:0;border-radius:6px;background:#03a9f4;color:#fff;cursor:pointer}
+  #err{position:fixed;bottom:20px;color:#f66}
+</style></head>
+<body>
+<form id="f"><input id="u" placeholder="http://homeassistant.local:8123" autofocus><button>Open</button></form>
+<div id="err"></div>
+<script src="setup.js"></script>
+</body></html>
