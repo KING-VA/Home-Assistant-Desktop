@@ -171,8 +171,13 @@ app.on('render-process-gone', (event, webContents, details) => {
     addAppLog('error', 'Render process gone', details.reason);
     if (details.reason !== 'crashed' && details.reason !== 'oom') return;
 
+    if (pipWindow && !pipWindow.isDestroyed() && webContents && webContents.id === pipWindow.webContents.id) {
+        addAppLog('warn', 'PiP renderer crashed, reloading', details.reason);
+        setTimeout(() => { if (pipWindow && !pipWindow.isDestroyed()) pipWindow.webContents.reload(); }, 1000);
+        return;
+    }
     const isHaView = view && !view.webContents.isDestroyed() && webContents && webContents.id === view.webContents.id;
-    if (!isHaView) return; // PiP / preferences / widget crashes are not fatal
+    if (!isHaView) return; // preferences / widget crashes are not fatal
 
     const now = Date.now();
     viewCrashTimes.push(now);
@@ -855,6 +860,9 @@ function scheduleViewDiscard() {
         if (!mainWindow || mainWindow.isDestroyed() || !view) return;
         const hidden = !mainWindow.isVisible() || mainWindow.isMinimized();
         if (!hidden) return;
+        // PiP shares the renderer process with the main view (renderer-process-limit=1):
+        // tearing the view down while PiP is open can take PiP down with it.
+        if (pipWindow && !pipWindow.isDestroyed()) { scheduleViewDiscard(); return; }
         try {
             if (view.webContents.isCurrentlyAudible()) { scheduleViewDiscard(); return; } // don't cut off playing audio
         } catch (_) {}
@@ -1338,26 +1346,53 @@ ipcMain.handle('save-servers', (_event, { servers, activeServerId }) => {
 // Picture-in-Picture Window
 let pipWindow = null;
 function togglePip() {
-    if (pipWindow) {
+    if (pipWindow && !pipWindow.isDestroyed()) {
         pipWindow.close();
         pipWindow = null;
         return;
     }
 
+    const target = (view && !view.webContents.isDestroyed() && view.webContents.getURL())
+        || lastViewUrl || getCurrentBaseUrl() || getEffectiveUrl();
+    if (!target) return;
+
+    // The old PiP was frameless with no drag region, so it could not be moved, resized or
+    // closed from the window itself. Use a native frame, and keep the second HA page cheap.
     pipWindow = new BrowserWindow({
-        width: 320,
-        height: 180,
-        frame: false,
+        width: 360,
+        height: 220,
+        minWidth: 240,
+        minHeight: 140,
+        resizable: true,
         alwaysOnTop: true,
+        skipTaskbar: true,
+        autoHideMenuBar: true,
+        backgroundColor: '#0f172a',
+        title: t('shell.pip'),
         webPreferences: {
             partition: 'persist:homeassistant',
             nodeIntegration: false,
-            contextIsolation: true
+            contextIsolation: true,
+            spellcheck: false,
+            backgroundThrottling: true
         }
     });
+    pipWindow.setMenuBarVisibility(false);
 
-    pipWindow.loadURL((view && !view.webContents.isDestroyed() && view.webContents.getURL()) || lastViewUrl || getCurrentBaseUrl() || getEffectiveUrl());
-    pipWindow.on('closed', () => { pipWindow = null; });
+    const pw = pipWindow;
+    const wc = pw.webContents;
+    wc.setFrameRate(15);          // a small preview does not need 60 fps
+    wc.setZoomFactor(0.6);        // fit more of the dashboard into the small window
+    wc.setWindowOpenHandler(({ url }) => {
+        if (url.startsWith('http:') || url.startsWith('https:')) shell.openExternal(url);
+        return { action: 'deny' };
+    });
+    // Never leave a detached second renderer running while minimized.
+    pw.on('minimize', () => wc.setBackgroundThrottling(true));
+    pw.on('restore', () => wc.setBackgroundThrottling(false));
+
+    pw.loadURL(target);
+    pw.on('closed', () => { pipWindow = null; });
 }
 ipcMain.on('toggle-pip', () => togglePip());
 
@@ -1883,25 +1918,46 @@ function createPreferencesWindow() {
         prefWindow.focus();
         return;
     }
+    // The hidden-titlebar overlay is only reliable on macOS/Windows; on Linux use the native
+    // frame (some GPU/compositor setups paint a blank window with the overlay).
+    const useOverlay = process.platform === 'darwin' || process.platform === 'win32';
     prefWindow = new BrowserWindow({
         width: 650,
         height: 580,
         modal: false,
         autoHideMenuBar: true,
+        show: false,
+        backgroundColor: '#0f172a',
         icon: path.join(__dirname, '../assets/logo.png'),
-        titleBarStyle: 'hidden',
-        titleBarOverlay: {
-            color: '#0f172a',
-            symbolColor: '#ffffff',
-            height: 30
-        },
+        ...(useOverlay ? {
+            titleBarStyle: 'hidden',
+            titleBarOverlay: { color: '#0f172a', symbolColor: '#ffffff', height: 30 }
+        } : {}),
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
             preload: path.join(__dirname, 'preload-prefs.js')
         }
     });
-    prefWindow.loadFile(path.join(__dirname, '../renderer/preferences.html'));
+    const pw = prefWindow;
+    const wc = pw.webContents;
+    // Show once painted, with a fallback so the window can never stay invisible.
+    pw.once('ready-to-show', () => { if (!pw.isDestroyed()) pw.show(); });
+    setTimeout(() => { if (!pw.isDestroyed() && !pw.isVisible()) pw.show(); }, 3000);
+    // Surface failures in Preferences -> Advanced log instead of a silent blank window.
+    wc.on('did-fail-load', (_e, code, desc, url) => addAppLog('error', 'Preferences failed to load', `${code} ${desc} ${url}`));
+    wc.on('render-process-gone', (_e, d) => addAppLog('error', 'Preferences renderer gone', d.reason));
+    wc.on('preload-error', (_e, file, err) => addAppLog('error', 'Preferences preload error', `${file}: ${err && err.message}`));
+    wc.on('console-message', (event) => {
+        const level = event.level;
+        if (level === 'error' || level === 2 || level === 3) addAppLog('error', 'Preferences console', event.message);
+    });
+    wc.on('did-finish-load', () => {
+        wc.executeJavaScript('typeof window.prefsAPI').then((t) => {
+            if (t !== 'object') addAppLog('error', 'Preferences preload API missing', String(t));
+        }).catch(() => {});
+    });
+    pw.loadFile(path.join(__dirname, '../renderer/preferences.html'));
     prefWindow.on('closed', () => { prefWindow = null; });
 }
 
