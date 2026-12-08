@@ -25,7 +25,19 @@
     "forge": {
       "packagerConfig": {
         "icon": "./src/assets/logo",
-        "executableName": "home-assistant-desktop"
+        "executableName": "home-assistant-desktop",
+        "asar": true,
+        "ignore": [
+          "^/docs",
+          "^/\\.github",
+          "^/packaging",
+          "^/scripts",
+          "^/out",
+          "^/out-docker",
+          "^/CLAUDE\\.md$",
+          "^/USER_GUIDE\\.md$",
+          "^/README\\.md$"
+        ]
       },
       "makers": [
         {

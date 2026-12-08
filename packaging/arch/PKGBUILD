@@ -12,6 +12,8 @@ provides=("$_pkgname")
 conflicts=("$_pkgname")
 options=('!strip')
 _base="$url/releases/download/v$pkgver"
+source=("$_pkgname-$pkgver.png::$url/raw/v$pkgver/src/assets/logo.png")
+sha256sums=('SKIP')
 source_x86_64=("$_pkgname-$pkgver-x64.zip::$_base/Home.Assistant.Desktop-linux-x64-$pkgver.zip")
 source_aarch64=("$_pkgname-$pkgver-arm64.zip::$_base/Home.Assistant.Desktop-linux-arm64-$pkgver.zip")
 sha256sums_x86_64=('SKIP')
@@ -22,6 +24,8 @@ package() {
   cp -r "$srcdir"/*/. "$pkgdir/opt/$_pkgname/" 2>/dev/null || cp -r "$srcdir"/. "$pkgdir/opt/$_pkgname/"
   chmod 4755 "$pkgdir/opt/$_pkgname/chrome-sandbox" 2>/dev/null || true
   ln -s "/opt/$_pkgname/$_pkgname" "$pkgdir/usr/bin/$_pkgname"
+
+  install -Dm644 "$srcdir/$_pkgname-$pkgver.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/$_pkgname.png"
 
   install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/$_pkgname.desktop" <<DESKTOP
 [Desktop Entry]

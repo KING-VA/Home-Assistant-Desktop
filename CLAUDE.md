@@ -35,11 +35,10 @@ Version is `1.0.<github.run_number>` — it increments on every triggered run.
 src/
   main/
     main.js           ← Electron main process (~1600 lines). ALL app logic lives here.
-    preload.js        ← contextBridge for shell.html (IPC to main)
+    preload.js        ← contextBridge for the setup wizard (IPC to main)
+    preload-widget.js ← contextBridge for the Quick Controls widget
     preload-prefs.js  ← contextBridge for preferences.html (IPC to main)
   renderer/
-    shell.html        ← Custom title bar (always shown above the HA BrowserView)
-    shell.css         ← Title bar styles
     index.html        ← 3-step setup wizard
     renderer.js       ← Setup wizard logic
     styles.css        ← Setup wizard styles
@@ -64,8 +63,9 @@ docs/                 ← Wiki pages (docs-only, no CI trigger)
 
 ```
 Main Process (main.js)
-  ├── BrowserWindow: shell.html  ←→  preload.js
-  │     └── BrowserView: Home Assistant  (partition: persist:homeassistant)
+  ├── BaseWindow (native frame, no renderer of its own)
+  │     └── WebContentsView: Home Assistant  (partition: persist:homeassistant)
+  │           created/discarded/restored by createHaView / discardView / restoreView
   └── BrowserWindow: preferences.html  ←→  preload-prefs.js  (modal-less)
 ```
 
@@ -188,6 +188,9 @@ After `switchToServer()` or `save-servers`, always call `updateTrayMenu()` to re
 
 ### Sensor tick loop — generation counter
 `startSensorReporting()` is called at startup and again on every `save-settings`. The module-level `sensorGeneration` counter is incremented on each call. Every `tick` closure captures its generation at creation time and checks `sensorGeneration !== generation` before rescheduling. Never remove this guard — without it, each `save-settings` creates a parallel tick loop that can't be stopped.
+
+### Low-memory mode
+`lowMemoryMode` (default ON when RAM <= 4 GB, see `isLowMemoryMode()`) applies Chromium flags at startup (`js-flags` heap cap, `renderer-process-limit=1`, low-end-device mode…), destroys the HA WebContentsView after the window has been hidden for `lowMemoryDiscardMinutes` (default 5), and restores it on show. Any code touching `view` must tolerate `view === null` (discarded) — call `restoreView()` first if you need it. Windows sensors use ONE PowerShell spawn per tick (`getWindowsSensorSnapshot`); battery reads are cached 60 s. There is no custom title bar: status shows in the window title/tray tooltip, and PiP/widget/preferences/disconnect live in the app menu and tray.
 
 ### Linux ozone-platform — X11 vs Wayland
 At startup, check `process.env.WAYLAND_DISPLAY` before applying Chromium flags:

@@ -424,6 +424,17 @@
 
                   <div class="setting-row">
                       <div class="setting-info">
+                          <h3>Low-Memory Mode</h3>
+                          <p>For older or memory-constrained PCs: frees the Home Assistant page after the window has been hidden for a few minutes, caps the JS heap, and reports sensors less often while hidden. Defaults on for PCs with 4 GB RAM or less (requires restart).</p>
+                      </div>
+                      <label class="switch">
+                          <input type="checkbox" id="low-memory-mode">
+                          <span class="slider"></span>
+                      </label>
+                  </div>
+
+                  <div class="setting-row">
+                      <div class="setting-info">
                           <h3>Launch on Startup</h3>
                           <p>Start Home Assistant automatically when you log in.</p>
                       </div>
@@ -727,6 +738,7 @@
                 document.getElementById('shell-theme').value = settings.shellTheme || 'system';
                 document.getElementById('startup-path').value = settings.startupPath || '';
                 document.getElementById('hardware-acceleration').checked = settings.hardwareAcceleration !== false;
+                document.getElementById('low-memory-mode').checked = !!settings.lowMemoryMode;
                 document.getElementById('app-version').innerText = settings.appVersion || '1.0.0';
 
                 // Scan and populate CSS themes from src/themes/ and user appData themes directory
@@ -792,7 +804,8 @@
                 displayScale: Number(document.getElementById('display-scale').value),
                 shellTheme: document.getElementById('shell-theme').value,
                 startupPath: document.getElementById('startup-path').value.trim(),
-                hardwareAcceleration: document.getElementById('hardware-acceleration').checked
+                hardwareAcceleration: document.getElementById('hardware-acceleration').checked,
+                lowMemoryMode: document.getElementById('low-memory-mode').checked
             };
 
             await window.prefsAPI.saveSettings(settings);
