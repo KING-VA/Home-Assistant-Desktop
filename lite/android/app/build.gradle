@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+// Bundled engine: Gecko 140 (Firefox 140 ESR) is the newest GeckoView that still supports API 21.
+def geckoVersion = '140.0.20250707120347'
+
+android {
+    namespace 'com.nexos.halite'
+    compileSdk 36
+    buildToolsVersion "36.1.0"
+    defaultConfig {
+        applicationId "com.nexos.halite"
+        minSdk 21          // Android 5.0
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+    flavorDimensions "abi"
+    productFlavors {
+        // One APK per CPU architecture; each carries its own copy of the engine (~60-70 MB).
+        armv7  { dimension "abi"; versionNameSuffix "-armv7";  ndk { abiFilters "armeabi-v7a" } }
+        arm64  { dimension "abi"; versionNameSuffix "-arm64";  ndk { abiFilters "arm64-v8a" } }
+        x86_64 { dimension "abi"; versionNameSuffix "-x86_64"; ndk { abiFilters "x86_64" } }
+    }
+    packaging { jniLibs { useLegacyPackaging = true } }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    armv7Implementation  "org.mozilla.geckoview:geckoview-armeabi-v7a:$geckoVersion"
+    arm64Implementation  "org.mozilla.geckoview:geckoview-arm64-v8a:$geckoVersion"
+    x86_64Implementation "org.mozilla.geckoview:geckoview-x86_64:$geckoVersion"
+}
