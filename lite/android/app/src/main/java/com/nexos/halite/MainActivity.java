@@ -22,12 +22,9 @@ import android.widget.TextView;
 import org.mozilla.geckoview.AllowOrDeny;
 import org.mozilla.geckoview.GeckoResult;
 import org.mozilla.geckoview.GeckoRuntime;
-import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.net.URI;
 
 /** Home Assistant Lite for Android 5.0+: a bare, self-bundled Gecko (Firefox) view around your dashboard. */
@@ -113,7 +110,7 @@ public class MainActivity extends Activity {
     private void showWeb(String url, Bundle state) {
         root.removeAllViews();
         haOrigin = originOf(url);
-        if (runtime == null) runtime = GeckoRuntime.create(getApplicationContext(), runtimeSettings());
+        if (runtime == null) runtime = GeckoRuntime.create(getApplicationContext());
         closeSession();
         session = new GeckoSession();
         canGoBack = false;
@@ -132,43 +129,6 @@ public class MainActivity extends Activity {
         geckoView.setSession(session);
         root.addView(geckoView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         session.loadUri(url);
-    }
-
-    /**
-     * Memory tuning for 1 GB devices: one content process, no GPU process, small caches,
-     * no safe-browsing / telemetry background work. Prefs go in through Gecko's YAML config file.
-     */
-    private GeckoRuntimeSettings runtimeSettings() {
-        File cfg = new File(getFilesDir(), "gecko-config.yaml");
-        String yaml = "env:\n"
-            + "  MOZ_CRASHREPORTER_DISABLE: 1\n"
-            + "prefs:\n"
-            + "  layers.gpu-process.enabled: false\n"
-            + "  dom.ipc.processCount: 1\n"
-            + "  dom.ipc.processPrelaunch.enabled: false\n"
-            + "  dom.ipc.keepProcessesAlive.web: 0\n"
-            + "  browser.sessionhistory.max_total_viewers: 0\n"
-            + "  browser.cache.memory.capacity: 8192\n"
-            + "  image.mem.surfacecache.max_size_kb: 32768\n"
-            + "  media.memory_cache_max_size: 8192\n"
-            + "  media.memory_caches_combined_limit_kb: 16384\n"
-            + "  javascript.options.mem.nursery.max_kb: 4096\n"
-            + "  memory.free_dirty_pages: true\n"
-            + "  browser.safebrowsing.malware.enabled: false\n"
-            + "  browser.safebrowsing.phishing.enabled: false\n"
-            + "  browser.safebrowsing.downloads.enabled: false\n"
-            + "  browser.safebrowsing.provider.google.updateURL: ''\n"
-            + "  browser.safebrowsing.provider.google4.updateURL: ''\n"
-            + "  toolkit.telemetry.enabled: false\n"
-            + "  datareporting.healthreport.uploadEnabled: false\n";
-        try (FileOutputStream o = new FileOutputStream(cfg)) { o.write(yaml.getBytes("UTF-8")); }
-        catch (Exception ignored) {}
-        GeckoRuntimeSettings st = new GeckoRuntimeSettings.Builder()
-            .configFilePath(cfg.getAbsolutePath())
-            .extensionsProcessEnabled(false)
-            .build();
-        st.setWebContentIsolationStrategy(GeckoRuntimeSettings.STRATEGY_ISOLATE_NOTHING);
-        return st;
     }
 
     private void closeSession() {
